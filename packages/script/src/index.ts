@@ -23,6 +23,7 @@ const env = {
   OPENCODE_VERSION: process.env["OPENCODE_VERSION"],
   OPENCODE_RELEASE: process.env["OPENCODE_RELEASE"],
 }
+
 const CHANNEL = await (async () => {
   if (env.OPENCODE_CHANNEL) return env.OPENCODE_CHANNEL
   if (env.OPENCODE_BUMP) return "latest"
@@ -31,20 +32,41 @@ const CHANNEL = await (async () => {
 })()
 const IS_PREVIEW = CHANNEL !== "latest"
 
+// const UPSTREAM_VERSION = await (async () => {
+//   const upstreamRemotes = ["upstream", "origin"]
+//   for (const remote of upstreamRemotes) {
+//     try {
+//       const tag = await $`git ls-remote --tags ${remote}`.text().then((out) => {
+//         const matches = [...out.matchAll(/v?(\d+\.\d+\.\d+)/g)]
+//         return matches
+//           .map((m) => m[1])
+//           .sort()
+//           .pop()
+//       })
+//       if (tag) return tag
+//     } catch {}
+//   }
+//   return "0.0.0"
+// })()
+
 const VERSION = await (async () => {
   if (env.OPENCODE_VERSION) return env.OPENCODE_VERSION
-  if (IS_PREVIEW) return `0.0.0-${CHANNEL}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`
+  // if (IS_PREVIEW)    return `${UPSTREAM_VERSION}+0.0.0-${CHANNEL}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`
+  
   const version = await fetch("https://registry.npmjs.org/opencode-ai/latest")
     .then((res) => {
       if (!res.ok) throw new Error(res.statusText)
       return res.json()
     })
     .then((data: any) => data.version)
+
+  if (IS_PREVIEW) return `${version}-${CHANNEL}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`  
+
   const [major, minor, patch] = version.split(".").map((x: string) => Number(x) || 0)
   const t = env.OPENCODE_BUMP?.toLowerCase()
   if (t === "major") return `${major + 1}.0.0`
   if (t === "minor") return `${major}.${minor + 1}.0`
-  return `${major}.${minor}.${patch + 1}`
+  return `${major}.${minor}.${patch + 1}-RS`
 })()
 
 const bot = ["actions-user", "opencode", "opencode-agent[bot]"]
